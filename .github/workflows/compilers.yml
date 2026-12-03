@@ -32,10 +32,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Install GCC
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y g++-${{ matrix.gcc_version }}
+
       - name: Run CMake (configure, build, test)
         uses: ./.github/workflows/cmake
         with:
           cmake_preset: gcc-${{ matrix.cxx_version }}-${{ matrix.build_type == 'Debug' && 'debug' || 'release' }}
+          extra_cmake_configure_args: >-
+            -DCMAKE_C_COMPILER=gcc-${{ matrix.gcc_version }}
+            -DCMAKE_CXX_COMPILER=g++-${{ matrix.gcc_version }}
           
   clang:
     strategy:
@@ -49,14 +57,23 @@ jobs:
           # the fix.
           - clang_version: 17
             cxx_version: 23
-    runs-on: ubuntu-latest
+    # Ubuntu 26.04 does not provide clang-16.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
      
+      - name: Install Clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clang-${{ matrix.clang_version }}
+
       - name: Run CMake (configure, build, test)
         uses: ./.github/workflows/cmake
         with:
           cmake_preset: clang-${{ matrix.cxx_version }}-${{ matrix.build_type == 'Debug' && 'debug' || 'release' }}
+          extra_cmake_configure_args: >-
+            -DCMAKE_C_COMPILER=clang-${{ matrix.clang_version }}
+            -DCMAKE_CXX_COMPILER=clang++-${{ matrix.clang_version }}
 
   linux-sanitizers:
     runs-on: ubuntu-latest
