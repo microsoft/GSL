@@ -97,9 +97,9 @@ Below is a table showing the versions currently being tested (also see [.github/
 
 Compiler |Toolset Versions Currently Tested
 :------- |--:
- GCC | 12, 13, 14
+ GCC | 13, 14, 15
  XCode | 14.3.1, 15.4
- Clang | 16, 17, 18
+ Clang | 20, 21, 22
  Visual Studio with MSVC | VS2019, VS2022 
  Visual Studio with LLVM | VS2019, VS2022
 

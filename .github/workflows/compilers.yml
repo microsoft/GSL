@@ -17,25 +17,12 @@ jobs:
   gcc:
     strategy:
       matrix:
-        gcc_version: [ 12, 13, 14 ]
+        gcc_version: [ 13, 14, 15 ]
         build_type: [ Debug, Release ]
         cxx_version: [ 14, 17, 20, 23 ]
-        exclude:
-          # https://github.com/google/googletest/issues/4232
-          # Looks like GoogleTest is not interested in making version 1.14
-          # work with gcc-12.
-          - gcc_version: 12
-            cxx_version: 20
-          - gcc_version: 12
-            cxx_version: 23
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install GCC
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y g++-${{ matrix.gcc_version }}
 
       - name: Run CMake (configure, build, test)
         uses: ./.github/workflows/cmake
@@ -48,25 +35,13 @@ jobs:
   clang:
     strategy:
       matrix:
-        clang_version: [ 16, 17, 18 ]
+        clang_version: [ 20, 21, 22 ]
         build_type: [ Debug, Release ]
         cxx_version: [ 14, 17, 20, 23 ]
-        exclude:
-          # https://github.com/llvm/llvm-project/issues/93734
-          # Looks like clang fixed this issue in clang-18, but won't backport
-          # the fix.
-          - clang_version: 17
-            cxx_version: 23
-    # Ubuntu 26.04 does not provide clang-16.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
      
-      - name: Install Clang
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y clang-${{ matrix.clang_version }}
-
       - name: Run CMake (configure, build, test)
         uses: ./.github/workflows/cmake
         with:
