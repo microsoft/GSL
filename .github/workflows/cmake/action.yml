@@ -19,8 +19,16 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Select CMake warning options
+      id: cmake_warnings
+      run: cmake -P .github/workflows/cmake/warnings.cmake
+      shell: ${{ env.RUNNER_OS == 'Windows' && 'pwsh' || 'bash' }}
+
     - name: Configure CMake
-      run: cmake --preset ${{ inputs.cmake_preset }} ${{ inputs.extra_cmake_configure_args }} -DCI_TESTING:BOOL=ON -DCMAKE_VERBOSE_MAKEFILE:BOOL=ON -Werror=dev 
+      run: >-
+        cmake --preset ${{ inputs.cmake_preset }} ${{ inputs.extra_cmake_configure_args }}
+        -DCI_TESTING:BOOL=ON -DCMAKE_VERBOSE_MAKEFILE:BOOL=ON
+        ${{ steps.cmake_warnings.outputs.options }}
       shell: ${{ env.RUNNER_OS == 'Windows' && 'pwsh' || 'bash' }}
 
     - name: Build (with preset)
