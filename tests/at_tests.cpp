@@ -26,6 +26,9 @@
 #if defined(__cplusplus) && __cplusplus >= 202002L
 #include <span>
 #endif // __cplusplus >= 202002L
+#if defined(__has_include) && __has_include(<version>)
+#include <version>
+#endif
 
 #include "deathTestCommon.h"
 

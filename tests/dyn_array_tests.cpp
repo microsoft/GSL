@@ -13,6 +13,9 @@
 #if defined(__cplusplus) && __cplusplus >= 202002L
 #include <span>
 #endif /* __cplusplus >= 202002L */
+#if defined(__has_include) && __has_include(<version>)
+#include <version>
+#endif
 
 // Despite using <algorithm> and <ranges> utilities in this test, they
 // are not being included directly by this file as a test to ensure
