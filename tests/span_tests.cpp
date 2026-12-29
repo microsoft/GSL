@@ -30,6 +30,9 @@
 #include <type_traits> // for integral_constant<>::value, is_default_co...
 #include <utility>
 #include <vector> // for vector
+#if defined(__has_include) && __has_include(<version>)
+#include <version>
+#endif
 
 // the string_view include and macro are used in the deduction guide verification
 #if defined(__cpp_deduction_guides) && (__cpp_deduction_guides >= 201703L)
