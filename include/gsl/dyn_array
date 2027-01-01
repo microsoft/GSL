@@ -265,26 +265,43 @@ namespace details
 
         constexpr auto operator+=(difference_type diff) -> dyn_array_iterator&
         {
-            auto new_pos = gsl::narrow<difference_type>(_pos) + diff;
-            Expects(new_pos >= 0);
-            Expects(new_pos <= gsl::narrow<difference_type>(_end_pos));
-            _pos = gsl::narrow<size_type>(new_pos);
+            if (diff >= 0)
+            {
+                const auto step = static_cast<size_type>(diff);
+                Expects(step <= _end_pos - _pos);
+                _pos += step;
+            }
+            else
+            {
+                const auto step = static_cast<size_type>(-(diff + 1)) + 1;
+                Expects(step <= _pos);
+                _pos -= step;
+            }
             return *this;
         }
 
         constexpr auto operator-=(difference_type diff) -> dyn_array_iterator&
         {
-            auto new_pos = gsl::narrow<difference_type>(_pos) - diff;
-            Expects(new_pos >= 0);
-            Expects(new_pos <= gsl::narrow<difference_type>(_end_pos));
-            _pos = gsl::narrow<size_type>(new_pos);
+            if (diff >= 0)
+            {
+                const auto step = static_cast<size_type>(diff);
+                Expects(step <= _pos);
+                _pos -= step;
+            }
+            else
+            {
+                const auto step = static_cast<size_type>(-(diff + 1)) + 1;
+                Expects(step <= _end_pos - _pos);
+                _pos += step;
+            }
             return *this;
         }
 
         constexpr auto operator+(difference_type diff) const
         {
-            auto new_pos = gsl::narrow<difference_type>(_pos) + diff;
-            return dyn_array_iterator{_ptr, gsl::narrow<size_type>(new_pos), _end_pos};
+            auto result = *this;
+            result += diff;
+            return result;
         }
 
         friend constexpr auto operator+(difference_type diff, const dyn_array_iterator& it)
@@ -292,7 +309,12 @@ namespace details
             return it + diff;
         }
 
-        constexpr auto operator-(difference_type diff) const { return *this + (-diff); }
+        constexpr auto operator-(difference_type diff) const
+        {
+            auto result = *this;
+            result -= diff;
+            return result;
+        }
 
         constexpr auto operator-(const dyn_array_iterator& other) const
         {
