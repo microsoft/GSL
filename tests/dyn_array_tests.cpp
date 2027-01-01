@@ -7,6 +7,7 @@
 #include <gsl/dyn_array>
 #include <gsl/util>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <type_traits>
 #include <utility>
@@ -724,6 +725,23 @@ TEST(dyn_array_tests, contract_violations)
     EXPECT_DEATH(++values.end(), expected);
     EXPECT_DEATH(--values.begin(), expected);
     EXPECT_DEATH((void) (values.begin() == other.begin()), expected);
+    EXPECT_DEATH((void) (values.begin() - 1), expected);
+    EXPECT_DEATH((void) ((values.begin() + 1) + (std::numeric_limits<std::ptrdiff_t>::max)()),
+                 expected);
+    EXPECT_DEATH((void) ((values.begin() + 1) - (std::numeric_limits<std::ptrdiff_t>::min)()),
+                 expected);
+    EXPECT_DEATH(
+        {
+            auto it = values.begin() + 1;
+            it += (std::numeric_limits<std::ptrdiff_t>::max)();
+        },
+        expected);
+    EXPECT_DEATH(
+        {
+            auto it = values.begin() + 1;
+            it -= (std::numeric_limits<std::ptrdiff_t>::min)();
+        },
+        expected);
 }
 
 #ifdef _MSC_VER
