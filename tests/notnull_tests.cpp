@@ -51,7 +51,7 @@ struct Unrelated
 template <typename T>
 struct RefCounted
 {
-    RefCounted(T* p) : p_(p) {}
+    RefCounted(T* p GSL_LIFETIMEBOUND) : p_(p) {}
     operator T*() { return p_; }
     T* p_;
 };
@@ -60,7 +60,7 @@ struct RefCounted
 template <typename T>
 struct CustomPtr
 {
-    CustomPtr(T* p) : p_(p) {}
+    CustomPtr(T* p GSL_LIFETIMEBOUND) : p_(p) {}
     operator T*() const { return p_; }
     bool operator!=(std::nullptr_t) const { return p_ != nullptr; }
     T* p_ = nullptr;

@@ -247,8 +247,9 @@ struct ConstexprAllocator
         using other = ConstexprAllocator<U, N>;
     };
 
-    constexpr auto allocate(std::size_t n) -> value_type*
+    constexpr auto allocate(std::size_t n) GSL_LIFETIMEBOUND -> value_type*
     {
+        Expects(sz + n <= N);
         auto addr = &buf[sz];
         sz += n;
         return addr;

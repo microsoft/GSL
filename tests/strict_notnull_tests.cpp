@@ -34,7 +34,7 @@ using void_t = void;
 template <typename T>
 struct RefCounted
 {
-    RefCounted(T* p) : p_(p) {}
+    RefCounted(T* p GSL_LIFETIMEBOUND) : p_(p) {}
     operator T*() { return p_; }
     T* p_;
 };

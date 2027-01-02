@@ -9,3 +9,9 @@ constexpr const char* GetExpectedDeathString(std::terminate_handler handle)
 {
     return handle ? deathstring : failed_set_terminate_deathstring;
 }
+
+#if defined(__clang__) && (__clang_major__ >= 23)
+#define GSL_LIFETIMEBOUND [[clang::lifetimebound]]
+#else
+#define GSL_LIFETIMEBOUND
+#endif // defined(__clang__) && (__clang_major__ >= 23)
