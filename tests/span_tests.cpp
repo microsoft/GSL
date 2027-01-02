@@ -22,8 +22,10 @@
 
 #include <array>       // for array
 #include <cstddef>     // for ptrdiff_t
+#include <deque>       // for deque
 #include <iostream>    // for ptrdiff_t
 #include <iterator>    // for reverse_iterator, operator-, operator==
+#include <list>        // for list
 #include <memory>      // for unique_ptr, shared_ptr, make_unique, allo...
 #include <regex>       // for match_results, sub_match, match_results<>...
 #include <string>      // for string
@@ -1429,3 +1431,123 @@ TEST(span_test, deduction_guides)
 }
 
 #endif // defined(__cpp_lib_span) && __cpp_lib_span >= 202002L
+
+#if !defined(GSL_KERNEL_MODE) && defined(__cpp_lib_concepts) && (__cpp_lib_concepts >= 202002L) && \
+    defined(__cpp_lib_to_address) && (__cpp_lib_to_address >= 201711L)
+TEST(span_test, from_contiguous_iterators)
+{
+    {
+        std::array<int, 4> arr = {1, 2, 3, 4};
+        gsl::span<int> s(arr.begin(), arr.end());
+        EXPECT_EQ(s.size(), 4u);
+        EXPECT_EQ(s.data(), arr.data());
+
+        gsl::span<int> partial(arr.begin() + 1, arr.begin() + 3);
+        EXPECT_EQ(partial.size(), 2u);
+        EXPECT_EQ(partial.data(), arr.data() + 1);
+        EXPECT_EQ(partial[0], 2);
+        EXPECT_EQ(partial[1], 3);
+
+        gsl::span<int> empty(arr.begin(), arr.begin());
+        EXPECT_TRUE(empty.empty());
+        EXPECT_EQ(empty.data(), arr.data());
+
+        gsl::span<int, 4> fixed(arr.begin(), arr.end());
+        EXPECT_EQ(fixed.size(), 4u);
+        EXPECT_EQ(fixed.data(), arr.data());
+
+        gsl::span<const int> cs(arr.begin(), arr.end());
+        EXPECT_EQ(cs.size(), 4u);
+        EXPECT_EQ(cs.data(), arr.data());
+
+        gsl::span deduced(arr.begin(), arr.end());
+        static_assert(std::is_same_v<decltype(deduced), gsl::span<int>>);
+        EXPECT_EQ(deduced.size(), 4u);
+        EXPECT_EQ(deduced.data(), arr.data());
+    }
+
+    {
+        const std::array<int, 4> carr = {1, 2, 3, 4};
+        gsl::span<const int> cs(carr.begin(), carr.end());
+        EXPECT_EQ(cs.size(), 4u);
+        EXPECT_EQ(cs.data(), carr.data());
+
+        gsl::span deduced(carr.begin(), carr.end());
+        static_assert(std::is_same_v<decltype(deduced), gsl::span<const int>>);
+        EXPECT_EQ(deduced.size(), 4u);
+    }
+
+    {
+        std::vector<int> vec = {10, 20, 30};
+        gsl::span<int> s(vec.begin(), vec.end());
+        EXPECT_EQ(s.size(), 3u);
+        EXPECT_EQ(s.data(), vec.data());
+
+        std::vector<int> emptyVec;
+        gsl::span<int> es(emptyVec.begin(), emptyVec.end());
+        EXPECT_TRUE(es.empty());
+        EXPECT_EQ(es.data(), nullptr);
+    }
+
+    {
+        std::string str = "gsl";
+        gsl::span<char> s(str.begin(), str.end());
+        EXPECT_EQ(s.size(), 3u);
+        EXPECT_EQ(s.data(), str.data());
+
+        gsl::span<const char> cs(str.cbegin(), str.cend());
+        EXPECT_EQ(cs.size(), 3u);
+        EXPECT_EQ(cs.data(), str.data());
+    }
+
+    {
+        int raw[4] = {1, 2, 3, 4};
+        gsl::span<int> s1{raw};
+        gsl::span<int> s2(s1.begin() + 1, s1.end());
+        EXPECT_EQ(s2.size(), 3u);
+        EXPECT_EQ(s2.data(), raw + 1);
+
+        gsl::span<int> empty;
+        gsl::span<int> empty2(empty.begin(), empty.end());
+        EXPECT_TRUE(empty2.empty());
+        EXPECT_EQ(empty2.data(), nullptr);
+
+        // Pointer overloads remain unambiguous.
+        gsl::span<int> fromPtr(&raw[0], &raw[2]);
+        EXPECT_EQ(fromPtr.size(), 2u);
+        const int* cend = &raw[2];
+        gsl::span<const int> fromMixedPtr(&raw[0], cend);
+        EXPECT_EQ(fromMixedPtr.size(), 2u);
+        gsl::span<int> fromNull(nullptr, nullptr);
+        EXPECT_TRUE(fromNull.empty());
+    }
+
+    {
+        constexpr auto testConstexpr = []() {
+            std::array<int, 3> a = {4, 5, 6};
+            gsl::span<int> s(a.begin(), a.end());
+            return s[0] + s[2];
+        };
+        static_assert(testConstexpr() == 10);
+    }
+
+    static_assert(!std::is_constructible_v<gsl::span<int>, std::list<int>::iterator,
+                                           std::list<int>::iterator>);
+    static_assert(!std::is_constructible_v<gsl::span<int>, std::deque<int>::iterator,
+                                           std::deque<int>::iterator>);
+    static_assert(!std::is_constructible_v<gsl::span<int>, std::vector<int>::const_iterator,
+                                           std::vector<int>::const_iterator>);
+    static_assert(!std::is_constructible_v<gsl::span<int>, std::array<int, 4>::const_iterator,
+                                           std::array<int, 4>::const_iterator>);
+    static_assert(!std::is_constructible_v<gsl::span<int>, int, int>);
+
+    const auto terminateHandler = std::set_terminate([] {
+        std::cerr << "Expected Death. from_contiguous_iterators";
+        std::abort();
+    });
+    const auto expected = GetExpectedDeathString(terminateHandler);
+
+    std::array<int, 4> arr = {1, 2, 3, 4};
+    EXPECT_DEATH((static_cast<void>(gsl::span<int, 3>(arr.begin(), arr.begin() + 2))), expected);
+}
+#endif // contiguous_iterator

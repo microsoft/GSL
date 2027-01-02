@@ -33,6 +33,16 @@
 #include <cstddef> // for ptrdiff_t, size_t
 #include <utility>
 
+#if defined(__has_include) && __has_include(<version>)
+#include <version>
+#endif
+
+#if !defined(GSL_KERNEL_MODE) && defined(__cpp_lib_concepts) && (__cpp_lib_concepts >= 202002L) && \
+    defined(__cpp_lib_to_address) && (__cpp_lib_to_address >= 201711L)
+#include <iterator>
+#include <type_traits>
+#endif
+
 #ifndef GSL_KERNEL_MODE
 #include <algorithm> // for lexicographical_compare
 #endif               // GSL_KERNEL_MODE
@@ -103,6 +113,17 @@ constexpr span<ElementType> make_span(ElementType* firstElem, ElementType* lastE
 {
     return span<ElementType>(firstElem, lastElem);
 }
+
+#if !defined(GSL_KERNEL_MODE) && defined(__cpp_lib_concepts) && (__cpp_lib_concepts >= 202002L) && \
+    defined(__cpp_lib_to_address) && (__cpp_lib_to_address >= 201711L)
+template <class It>
+    requires(!std::is_pointer_v<It>) && std::contiguous_iterator<It>
+constexpr span<std::remove_reference_t<std::iter_reference_t<It>>>
+make_span(It firstElem, It lastElem)
+{
+    return span<std::remove_reference_t<std::iter_reference_t<It>>>(firstElem, lastElem);
+}
+#endif
 
 template <class ElementType, std::size_t N>
 constexpr span<ElementType, N> make_span(ElementType (&arr)[N]) noexcept
