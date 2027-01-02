@@ -106,8 +106,8 @@ namespace details
             }
         }
 
-        template <typename InputIt>
-        GSL_CONSTEXPR_SINCE_CPP20 void copy(InputIt first, InputIt last, pointer output)
+        template <typename InputIt, typename Sentinel>
+        GSL_CONSTEXPR_SINCE_CPP20 void copy(InputIt first, Sentinel last, pointer output)
         {
             pointer current = output;
             try
@@ -377,9 +377,25 @@ public:
     template <typename InputRg>
         requires(std::ranges::input_range<InputRg>)
     constexpr dyn_array(std::from_range_t, InputRg&& rg, const Allocator& alloc = {})
-        : base{gsl::narrow<size_type>(std::size(rg)), alloc}
+        : dyn_array{alloc}
     {
-        base::copy(std::ranges::begin(rg), std::ranges::end(rg), data());
+        if constexpr (std::ranges::sized_range<InputRg>)
+        {
+            base::resize(gsl::narrow<size_type>(std::ranges::size(rg)));
+            base::copy(std::ranges::begin(rg), std::ranges::end(rg), data());
+        }
+        else if constexpr (std::ranges::forward_range<InputRg>)
+        {
+            base::resize(gsl::narrow<size_type>(std::ranges::distance(rg)));
+            base::copy(std::ranges::begin(rg), std::ranges::end(rg), data());
+        }
+        else
+        {
+            std::vector<T> tmp;
+            for (auto&& elem : rg) { tmp.emplace_back(std::forward<decltype(elem)>(elem)); }
+            base::resize(tmp.size());
+            base::copy(std::begin(tmp), std::end(tmp), data());
+        }
     }
 #endif /* __cpp_lib_containers_ranges >= 202202L */
 
