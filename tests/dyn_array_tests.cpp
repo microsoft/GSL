@@ -218,6 +218,35 @@ TEST(dyn_array_tests, ranges)
     gsl::dyn_array<char> mets(std::from_range, twins);
     EXPECT_EQ(twins.size(), mets.size());
     EXPECT_TRUE(std::ranges::all_of(mets, [](char c) { return c == 'c'; }));
+
+    std::vector<int> nums{1, 2, 3, 4, 5, 6};
+
+    auto filtered = nums | std::views::filter([](int x) { return x % 2 == 1; });
+    gsl::dyn_array<int> odd(std::from_range, filtered);
+    ASSERT_EQ(odd.size(), 3U);
+    EXPECT_EQ(odd[0], 1);
+    EXPECT_EQ(odd[1], 3);
+    EXPECT_EQ(odd[2], 5);
+
+    auto counted = std::ranges::subrange(std::counted_iterator(nums.begin(), 3),
+                                         std::default_sentinel);
+    gsl::dyn_array<int> first_three(std::from_range, counted);
+    ASSERT_EQ(first_three.size(), 3U);
+    EXPECT_EQ(first_three[0], 1);
+    EXPECT_EQ(first_three[1], 2);
+    EXPECT_EQ(first_three[2], 3);
+
+    std::istringstream iss("10 20 30");
+    auto input_view = std::views::istream<int>(iss);
+    gsl::dyn_array<int> from_input(std::from_range, input_view);
+    ASSERT_EQ(from_input.size(), 3U);
+    EXPECT_EQ(from_input[0], 10);
+    EXPECT_EQ(from_input[1], 20);
+    EXPECT_EQ(from_input[2], 30);
+
+    auto empty_filtered = nums | std::views::filter([](int x) { return x > 100; });
+    gsl::dyn_array<int> empty_arr(std::from_range, empty_filtered);
+    EXPECT_TRUE(empty_arr.empty());
 #endif /* __cpp_lib_containers_ranges >= 202202L */
 }
 #endif /* __cpp_lib_ranges >= 201911L */
