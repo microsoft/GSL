@@ -24,6 +24,7 @@
 #include <cstddef>     // for ptrdiff_t
 #include <iostream>    // for ptrdiff_t
 #include <iterator>    // for reverse_iterator, operator-, operator==
+#include <limits>      // for numeric_limits
 #include <memory>      // for unique_ptr, shared_ptr, make_unique, allo...
 #include <regex>       // for match_results, sub_match, match_results<>...
 #include <string>      // for string
@@ -1293,6 +1294,32 @@ TEST(span_test, empty_span)
     EXPECT_TRUE(cs.empty());
     EXPECT_TRUE(cs.size() == 0);
     EXPECT_TRUE(cs.data() == nullptr);
+}
+
+TEST(span_test, iterator_ptrdiff_min)
+{
+    const auto terminateHandler = std::set_terminate([] {
+        std::cerr << "Expected Death. iterator_ptrdiff_min";
+        std::abort();
+    });
+    const auto expected = GetExpectedDeathString(terminateHandler);
+
+    int arr[4] = {1, 2, 3, 4};
+    span<int> s{arr};
+    const auto min_diff = (std::numeric_limits<std::ptrdiff_t>::min)();
+
+    EXPECT_DEATH(s.begin() + min_diff, expected);
+    EXPECT_DEATH(s.begin() - min_diff, expected);
+    EXPECT_DEATH(s.end() + min_diff, expected);
+    EXPECT_DEATH(s.end() - min_diff, expected);
+    EXPECT_DEATH(s.begin()[min_diff], expected);
+#ifdef _MSC_VER
+    EXPECT_DEATH(s.begin()._Verify_offset(min_diff), expected);
+#endif // _MSC_VER
+
+    auto it = s.begin();
+    EXPECT_EQ(*(it + 3), 4);
+    EXPECT_EQ(*((it + 3) - 2), 2);
 }
 
 TEST(span_test, conversions)
